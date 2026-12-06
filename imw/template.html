@@ -1,0 +1,2344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Nothing may be loaded from anywhere: the page is entirely self-contained. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>iMessage Wrapped __YEAR__</title>
+<style>
+:root {
+  --w: min(100vw, 56.25vh);
+  --u: calc(var(--w) / 24); /* the story's unit: a card is 24 by 42.67 */
+}
+@supports (height: 100dvh) {
+  :root { --w: min(100vw, 56.25dvh); }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: #0b0b0f; }
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Noto Color Emoji";
+  -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+  cursor: pointer;
+}
+.stage {
+  position: relative;
+  width: var(--w);
+  height: calc(var(--w) * 16 / 9);
+  font-size: var(--u);
+  overflow: hidden;
+  background: #0b0b0f;
+}
+.progress {
+  position: absolute;
+  z-index: 5;
+  top: .5em;
+  left: .8em;
+  right: .8em;
+  display: flex;
+  gap: .25em;
+}
+.progress button {
+  position: relative;
+  flex: 1;
+  height: 1.2em;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+/* The track, and the part of it that the timer has filled. */
+.progress button::before, .progress i {
+  content: "";
+  position: absolute;
+  top: .49em;
+  left: 0;
+  right: 0;
+  height: .22em;
+  border-radius: 1em;
+  background: rgba(255, 255, 255, .32);
+}
+.progress i { background: #fff; transform: scaleX(0); transform-origin: left; }
+.progress button:focus-visible { outline: .1em solid #fff; }
+.replay, .start {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: 1.2em;
+  width: max-content;
+  margin: 0 auto;
+  padding: .6em 1.5em;
+  border: 0;
+  border-radius: 2em;
+  background: #fff;
+  color: #141018;
+  font: inherit;
+  font-weight: 900;
+  box-shadow: 0 .4em 1.2em rgba(0, 0, 0, .35);
+  cursor: pointer;
+}
+.mute {
+  position: absolute;
+  z-index: 5;
+  right: .45em;
+  bottom: .35em;
+  width: 2em;
+  height: 2em;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, .32);
+  color: #fff;
+  font: inherit;
+  line-height: 2em;
+  cursor: pointer;
+}
+.mute:focus-visible { outline: .1em solid #fff; }
+.share { right: auto; left: .45em; }
+.replay[hidden], .start[hidden], .mute[hidden], .share[hidden], .finale[hidden], .veil[hidden],
+.stage.settled .replay, .stage.settled .start, .stage.settled .mute,
+.stage.settled .finale, .stage.settled .veil { display: none; }
+
+/* Sharing: under the last card for good, and in a menu over the others. */
+.finale {
+  position: absolute;
+  z-index: 5;
+  left: 1.2em;
+  right: 1.2em;
+  bottom: 3.8em;
+  text-align: center;
+  cursor: default;
+}
+.veil {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, .6);
+  cursor: default;
+}
+.menu {
+  width: 100%;
+  margin: .8em;
+  padding: 1.1em .8em .9em;
+  border-radius: 1.3em;
+  background: #1c1626;
+  text-align: center;
+}
+.menu h2 { margin-bottom: .6em; font-size: 1.15em; font-weight: 900; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .4em; }
+.finale button, .menu button {
+  padding: .55em .95em;
+  border: 0;
+  border-radius: 2em;
+  background: rgba(0, 0, 0, .38);
+  color: #fff;
+  box-shadow: inset 0 0 0 .1em rgba(255, 255, 255, .6);
+  font: inherit;
+  font-size: .82em;
+  font-weight: 800;
+  cursor: pointer;
+}
+.finale button:disabled, .menu button:disabled { opacity: .5; cursor: default; }
+.finale button:focus-visible, .menu button:focus-visible { outline: .15em solid #fff; }
+.menu .close { margin-top: .4em; }
+.privacy { display: flex; justify-content: center; align-items: center; gap: .6em; margin-top: .5em; }
+.hide {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  font-size: .8em;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hide input { width: 1.15em; height: 1.15em; accent-color: #f107a3; }
+.names-note {
+  padding: .2em .7em;
+  border-radius: 1em;
+  background: #fff;
+  color: #141018;
+  font-size: .65em;
+  font-weight: 800;
+}
+.status { min-height: 1.35em; font-size: .7em; line-height: 1.35; }
+
+/* Each card carries its own background, decoration and content, so that one
+   card can later be exported as an image on its own. The styles below describe
+   every card's finished state; animations only describe the way there. */
+.card {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow: hidden;
+}
+.card.active, .card.leaving { display: block; }
+.card.active { z-index: 2; }
+.card.leaving { z-index: 1; }
+.sheet {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 3.1em 1.8em 2.4em;
+  overflow: hidden;
+  isolation: isolate;
+  background: inherit;
+}
+/* Room for the start button on the first card, and for replay and sharing on
+   the last. */
+.card--intro .sheet { padding-bottom: 5.2em; }
+.card.last .sheet { padding-bottom: 9.4em; }
+/* The circle of a circle reveal; it borrows a card's background. */
+.disc {
+  position: absolute;
+  z-index: 1;
+  width: 80em;
+  height: 80em;
+  left: calc(80% - 40em);
+  top: calc(78% - 40em);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.disc.back { z-index: 2; left: calc(20% - 40em); top: calc(22% - 40em); }
+.card--intro { background: linear-gradient(160deg, #7b2ff7, #f107a3); }
+.card--total { background: linear-gradient(165deg, #0052d4, #007f86); }
+.card--contacts { background: linear-gradient(155deg, #d6245f, #b93a0a); }
+.card--groups { background: linear-gradient(165deg, #0f5f55, #178048); }
+.card--emojis { background: linear-gradient(150deg, #c84309, #9b1c48); }
+.card--words { background: linear-gradient(170deg, #3b1fa8, #0e6d88); }
+.card--style { background: linear-gradient(150deg, #1e40af, #7e22ce 55%, #9d174d); }
+.card--early_bird { background: linear-gradient(180deg, #5b2a86, #b83280 45%, #dd6b20); }
+.card--three_am { background: linear-gradient(180deg, #05051f, #3b1578); }
+.card--initiator { background: linear-gradient(145deg, #047857, #1e3a8a); }
+.card--reply { background: linear-gradient(160deg, #134e4a, #1d4ed8 55%, #86198f); }
+.card--busiest_day { background: linear-gradient(160deg, #6d28d9, #be123c 70%, #c2410c); }
+.card--summary { background: linear-gradient(155deg, #111827, #831843 60%, #9a3412); }
+
+/* ---------------------------------------------------------------- content */
+
+.content {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: .95em;
+  min-width: 0;
+  font-size: calc(1em * var(--zoom, 1));
+}
+.content > * { min-width: 0; }
+.kicker {
+  font-size: .8em;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  opacity: .85;
+}
+.word { display: inline-block; max-width: 100%; }
+.title {
+  font-size: 2.2em;
+  font-weight: 900;
+  line-height: 1.04;
+  letter-spacing: -.03em;
+  overflow-wrap: break-word;
+}
+/* A headline that waits for the winner, and the teaser that holds its place:
+   both take the room of the larger one, so nothing moves. */
+.swap { display: grid; align-items: center; }
+.swap > .title { grid-area: 1 / 1; min-width: 0; }
+.title.teaser { opacity: 0; }
+.verdict { font-size: 1.05em; font-weight: 600; line-height: 1.35; opacity: .94; }
+.big { font-size: 1.5em; font-weight: 800; line-height: 1.15; }
+.note { font-size: .95em; line-height: 1.4; opacity: .88; }
+.hint { font-size: .85em; font-weight: 700; opacity: .8; }
+
+/* Text that must fit: shrunk by the script through --fit before it is cut. */
+.line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+.huge {
+  font-size: calc(5.4em * var(--fit, 1));
+  font-weight: 900;
+  line-height: .95;
+  letter-spacing: -.05em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.huge.long { font-size: calc(4em * var(--fit, 1)); }
+.huge.mid { font-size: calc(4.2em * var(--fit, 1)); }
+.hero-name {
+  -webkit-line-clamp: 3;
+  font-size: calc(3em * var(--fit, 1));
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -.03em;
+}
+.hero { position: relative; }
+.hero-emoji { font-size: 5.4em; line-height: 1.15; text-align: center; }
+
+.list { list-style: none; display: flex; flex-direction: column; gap: .45em; }
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .7em;
+  padding: .5em .8em;
+  border-radius: .9em;
+  background: rgba(0, 0, 0, .26);
+  overflow: hidden;
+}
+.list .row:nth-child(even) { --side: -1; }
+.row.first {
+  padding-top: .75em;
+  padding-bottom: .75em;
+  margin-bottom: .15em;
+  overflow: visible;
+  isolation: isolate;
+  background: #fff;
+  color: #141018;
+  box-shadow: 0 .5em 1.4em rgba(0, 0, 0, .3);
+}
+/* A shine that crosses the winner, and a ring that spreads from it. Both stay
+   behind its text, and both are invisible when finished. */
+.shine, .halo { position: absolute; inset: 0; z-index: -1; border-radius: .9em; pointer-events: none; }
+.shine { overflow: hidden; }
+.shine::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 35%;
+  background: linear-gradient(100deg, transparent, rgba(255, 190, 40, .55), transparent);
+  opacity: 0;
+}
+.halo { border: .22em solid #ffe08a; opacity: 0; }
+.rank { flex: none; width: 1em; font-size: 1.3em; font-weight: 900; text-align: center; }
+.row.first .rank { font-size: 1.75em; width: .75em; }
+.main { flex: 1; min-width: 0; }
+.label { font-size: calc(1.1em * var(--fit, 1)); font-weight: 800; line-height: 1.2; }
+.row.first .label { font-size: calc(1.22em * var(--fit, 1)); font-weight: 900; }
+.sub { font-size: .72em; line-height: 1.4; opacity: .78; }
+.value { flex: none; font-size: 1.05em; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.row.first .value { font-size: 1.2em; font-weight: 900; }
+.emoji { font-size: 1.55em; line-height: 1.3; }
+.row.first .emoji { font-size: 1.85em; }
+
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .55em; }
+.tile {
+  min-width: 0;
+  padding: .65em .8em;
+  border-radius: .9em;
+  background: rgba(0, 0, 0, .3);
+}
+.tile.wide { grid-column: 1 / -1; }
+.tile .sub { text-transform: uppercase; letter-spacing: .1em; font-weight: 700; }
+.tile .label { font-size: calc(1.35em * var(--fit, 1)); }
+.tile.sent { box-shadow: inset 0 -.22em 0 #fff; }
+.tile.received { box-shadow: inset 0 -.22em 0 #7df9ff; }
+.split {
+  position: relative;
+  display: flex;
+  gap: .15em;
+  height: 1.1em;
+  border-radius: 1em;
+  background: rgba(0, 0, 0, .3);
+  overflow: hidden;
+}
+.split span { display: block; height: 100%; border-radius: 1em; }
+.split .out { flex: none; background: #fff; transform-origin: left; }
+.split .back-in { flex: 1; background: #7df9ff; transform-origin: right; }
+.split::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 22%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .95), transparent);
+  opacity: 0;
+}
+
+/* ------------------------------------------------------------- decoration */
+
+.decor { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.piece { position: absolute; display: block; line-height: 1; transform: rotate(var(--r, 0deg)); }
+.blob { position: absolute; display: block; border-radius: 50%; }
+.blob.one { width: 18em; height: 18em; top: -7em; right: -7em; background: rgba(255, 255, 255, .11); }
+.blob.two { width: 14em; height: 14em; bottom: -6em; left: -5em; border: 2.2em solid rgba(0, 0, 0, .13); }
+.blob.three { width: 5em; height: 5em; top: 62%; right: -2em; background: rgba(255, 255, 255, .07); }
+/* on every card: shapes and emojis adrift, behind everything */
+.shape { background: #fff; opacity: .13; }
+.shape.circle { border-radius: 50%; background: transparent; border: .35em solid #fff; }
+.shape.square { border-radius: .45em; }
+.shape.triangle { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.floaty { font-size: 1.1em; opacity: .85; }
+/* a flash behind the winner as it lands */
+.flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 65%, rgba(255, 240, 190, .8), transparent 62%);
+  opacity: 0;
+}
+
+/* intro: speech bubbles */
+.bubble { width: 4.6em; height: 3em; border-radius: 1.5em; background: #fff; opacity: .17; }
+.bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -.35em;
+  left: .35em;
+  width: 1em;
+  height: 1em;
+  background: inherit;
+  clip-path: polygon(30% 0, 100% 40%, 0 100%);
+}
+/* total: ripples around the number */
+.ring { border-radius: 50%; border: .5em solid #fff; opacity: .09; }
+/* contacts: spotlights */
+.beam {
+  width: 7em;
+  height: 52em;
+  top: -8em;
+  transform-origin: 50% 0;
+  background: linear-gradient(180deg, rgba(255, 244, 200, .75), transparent 85%);
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+  opacity: .28;
+}
+/* groups: somebody is typing */
+.typing {
+  display: flex;
+  gap: .45em;
+  padding: .75em .9em;
+  border-radius: 2em;
+  background: rgba(255, 255, 255, .2);
+}
+.typing i { width: .75em; height: .75em; border-radius: 50%; background: #fff; }
+/* emojis: a burst */
+.burst { opacity: .6; }
+/* words: quotation marks */
+.quote { font-family: Georgia, "Times New Roman", serif; font-size: 15em; opacity: .16; }
+/* texting style: a clock, its hand on the most active hour */
+.dial {
+  width: 5em;
+  height: 5em;
+  top: 2.4em;
+  right: 2em;
+  border-radius: 50%;
+  border: .3em solid #fff;
+  opacity: .45;
+}
+.hand {
+  width: .3em;
+  height: 1.8em;
+  top: 3.1em;
+  right: 4.35em;
+  border-radius: 1em;
+  background: #fff;
+  transform-origin: 50% 100%;
+  opacity: .8;
+}
+/* early bird: sunrise */
+.sun {
+  width: 13em;
+  height: 13em;
+  left: 5.5em;
+  bottom: -7.2em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #fff7c2, #ffd23f 55%, #ff9f1c);
+  box-shadow: 0 0 5em 1.5em rgba(255, 205, 80, .55);
+}
+.rays {
+  width: 34em;
+  height: 34em;
+  left: -5em;
+  bottom: -17.7em;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 230, 150, .24) 0 7deg, transparent 7deg 20deg);
+}
+/* 3 AM: night sky */
+.star { border-radius: 50%; background: #fff; opacity: .8; }
+.moon {
+  width: 5.2em;
+  height: 5.2em;
+  top: 3em;
+  right: 2.4em;
+  border-radius: 50%;
+  box-shadow: inset -1.5em .7em 0 0 #fde68a;
+  transform: rotate(-8deg);
+}
+.shooting {
+  width: 6em;
+  height: .16em;
+  top: 20%;
+  left: 62%;
+  border-radius: 1em;
+  background: linear-gradient(90deg, transparent, #fff);
+  transform: rotate(24deg);
+  opacity: 0;
+}
+/* conversations: a paper plane and its trail */
+.plane {
+  width: 3.4em;
+  height: 2.6em;
+  top: 1.5em;
+  right: 1.4em;
+  background: linear-gradient(160deg, #fff 55%, #bfdbfe 56%);
+  clip-path: polygon(0 45%, 100% 0, 68% 100%, 46% 66%);
+  transform: rotate(-4deg);
+  opacity: .85;
+}
+.dash { width: .9em; height: .22em; border-radius: 1em; background: #fff; opacity: .4; }
+/* busiest day: heat */
+.glow {
+  left: -6em;
+  right: -6em;
+  bottom: -12em;
+  height: 24em;
+  background: radial-gradient(closest-side, rgba(255, 170, 40, .8), transparent);
+  opacity: .7;
+}
+.ember { border-radius: 50%; background: #ffd166; box-shadow: 0 0 .6em .15em rgba(255, 140, 30, .8); opacity: .65; }
+/* summary: confetti */
+.confetti { width: .42em; height: .85em; border-radius: .1em; opacity: .85; }
+
+/* ----------------------------------------------------------------- motion */
+
+/* Only transforms and opacity move. "live" marks the card on screen and the one
+   on its way out; "enter" and "leaving" carry the transition between them. */
+@media (prefers-reduced-motion: no-preference) {
+  .card.fwd { --dir: 1; }
+  .card.back { --dir: -1; }
+  .card.enter { animation: .8s cubic-bezier(.7, 0, .2, 1) backwards; }
+  .card.leaving { animation: .8s cubic-bezier(.7, 0, .2, 1) forwards; }
+  .card.enter.t-slide { animation-name: in-slide; }
+  .card.leaving.t-slide { animation-name: out-slide; }
+  .card.enter.t-lift { animation-name: in-lift; }
+  .card.leaving.t-lift { animation-name: out-lift; }
+  .card.enter.t-wipe { animation-name: in-wipe; }
+  .card.enter.t-wipe .sheet { animation: wipe-sheet .8s cubic-bezier(.7, 0, .2, 1) backwards; }
+  .card.enter.t-wipe::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: .45em;
+    background: #fff;
+    opacity: 0;
+    animation: edge .8s linear;
+  }
+  .card.enter.back.t-wipe::after { left: auto; right: 0; }
+  .card.leaving.t-wipe { animation-name: out-wipe; }
+  .card.enter.fwd.t-zoom { animation-name: in-zoom; }
+  .card.leaving.fwd.t-zoom { z-index: 3; animation-name: out-zoom; }
+  .card.enter.back.t-zoom { z-index: 3; animation-name: in-zoom-back; }
+  .card.leaving.back.t-zoom { animation-name: out-zoom-back; }
+  .card.enter.fwd.t-circle { animation-name: in-circle; }
+  .card.leaving.fwd.t-circle { z-index: 0; animation-name: out-circle; }
+  .card.enter.back.t-circle { z-index: 0; animation-name: in-circle-back; }
+  .card.leaving.back.t-circle { animation-name: out-circle-back; }
+  .disc.fwd { animation: disc-grow .8s cubic-bezier(.6, 0, .3, 1) both; }
+  .disc.back { animation: disc-shrink .8s cubic-bezier(.6, 0, .3, 1) both; }
+
+  /* arriving */
+  .card.live .in { animation: rise .65s cubic-bezier(.2, 1.5, .35, 1) var(--d) backwards; }
+  .card.live .word { animation: word .65s ease-out var(--d) backwards; }
+  .card.live .teaser { animation: bow-out .2s linear var(--out) backwards; }
+  .card.live .row.in { animation: row-in .75s ease-out var(--d) backwards; }
+  .card.live .tile.in { animation: tile-in .7s cubic-bezier(.2, 1.7, .35, 1) var(--d) backwards; }
+  .card.live .row.first.in, .card.live .hero-name.in {
+    animation: champion .85s cubic-bezier(.3, .7, .3, 1) var(--d) backwards,
+      beat 1.6s ease-in-out calc(var(--d) + .85s) infinite;
+  }
+  .card.live .huge.in {
+    animation: champion .85s cubic-bezier(.3, .7, .3, 1) var(--d) backwards,
+      thump .55s ease-out calc(var(--d) + 2.15s),
+      swell 1.8s ease-in-out calc(var(--d) + 2.7s) infinite;
+  }
+  .card.live .row.first .shine::after { animation: shine 2.6s ease-in-out calc(var(--d) + .5s) infinite; }
+  .card.live .row.first .halo { animation: halo 1.6s ease-out calc(var(--d) + .45s) infinite; }
+  .card.live .flash { animation: flash 1s ease-out calc(var(--d) + .25s); }
+  .card.live .hero.in { animation: none; }
+  .card.live .hero-emoji {
+    animation: champion .85s cubic-bezier(.3, .7, .3, 1) var(--d) backwards,
+      bob 1.8s ease-in-out calc(var(--d) + .85s) infinite;
+  }
+  .card.live .split .out, .card.live .split .back-in {
+    animation: grow 1.4s cubic-bezier(.3, 1.3, .4, 1) calc(var(--d) + .35s) backwards;
+  }
+  .card.live .split .back-in { animation-delay: calc(var(--d) + .75s); }
+  .card.live .split::after { animation: shimmer 1.9s ease-in-out calc(var(--d) + 2.1s) infinite; }
+  .stage .replay { animation: rise .6s cubic-bezier(.2, 1.5, .35, 1) backwards; }
+  .stage .start { animation: throb 1.2s ease-in-out infinite; }
+
+  /* never at rest */
+  .card.live .blob { animation: drift 5s ease-in-out infinite alternate; }
+  .card.live .blob.two { animation-duration: 6.5s; animation-direction: alternate-reverse; }
+  .card.live .blob.three { animation-duration: 3.8s; }
+  .card.live .shape { animation: wander var(--t) ease-in-out var(--d) infinite alternate; }
+  .card.live .floaty { animation: floaty var(--t) ease-in-out var(--d) infinite alternate; }
+
+  .card.live .bubble {
+    animation: float-up 1.2s cubic-bezier(.2, .8, .2, 1) var(--d) backwards,
+      bubbling 2.2s ease-in-out calc(var(--d) + 1.2s) infinite alternate;
+  }
+  .card.live .ring {
+    animation: ripple 1.4s cubic-bezier(.15, .7, .3, 1) var(--d) backwards,
+      ringing 2.2s ease-in-out calc(var(--d) + 1.4s) infinite;
+  }
+  .card.live .beam {
+    animation: sweep 1.8s cubic-bezier(.3, .7, .3, 1) var(--d) backwards,
+      swing 3.6s ease-in-out calc(var(--d) + 1.8s) infinite;
+  }
+  .card.live .typing {
+    animation: pop .5s cubic-bezier(.2, 1.5, .4, 1) .2s backwards,
+      hover 2s ease-in-out .7s infinite alternate;
+  }
+  .card.live .typing i { animation: bounce .65s ease-in-out var(--d) infinite; }
+  .card.live .burst {
+    animation: burst 1.1s cubic-bezier(.12, .8, .25, 1) var(--d) backwards,
+      jiggle 1.5s ease-in-out calc(var(--d) + 1.1s) infinite alternate;
+  }
+  .card.live .quote {
+    animation: stamp .7s cubic-bezier(.2, 1.3, .4, 1) var(--d) backwards,
+      sway 2.2s ease-in-out calc(var(--d) + .7s) infinite alternate;
+  }
+  .card.live .dial { animation: stamp .7s cubic-bezier(.2, 1.3, .4, 1) .15s backwards; }
+  .card.live .hand {
+    animation: wind-on 1.8s cubic-bezier(.2, .8, .3, 1) .3s backwards,
+      tock 1.2s ease-in-out 2.1s infinite;
+  }
+  .card.live .sun {
+    animation: sunrise 2s cubic-bezier(.2, .7, .3, 1) .1s backwards,
+      sunbob 2.4s ease-in-out 2.1s infinite alternate;
+  }
+  .card.live .rays { animation: spin 24s linear infinite; }
+  .card.live .star { animation: twinkle var(--t) ease-in-out var(--d) infinite alternate; }
+  .card.live .moon {
+    animation: moonrise 1.4s cubic-bezier(.2, .7, .3, 1) backwards,
+      moonbob 2.8s ease-in-out 1.4s infinite alternate;
+  }
+  .card.live .shooting { animation: shoot 3.2s ease-in 1.2s infinite; }
+  .card.live .plane {
+    animation: fly 1.5s cubic-bezier(.3, .6, .25, 1) .1s backwards,
+      cruise 2.2s ease-in-out 1.6s infinite alternate;
+  }
+  .card.live .dash {
+    animation: fade .3s linear var(--d) backwards,
+      blink .9s ease-in-out calc(var(--d) + .3s) infinite alternate;
+  }
+  .card.live .glow { animation: breathe 1.6s ease-in-out infinite alternate; }
+  .card.live .ember {
+    animation: ember 1.8s cubic-bezier(.2, .6, .3, 1) var(--d) backwards,
+      rising 2.6s linear calc(var(--d) + 1.8s) infinite;
+  }
+  .card.live .confetti {
+    animation: fall 2.2s cubic-bezier(.2, .55, .35, 1) var(--d) backwards,
+      flutter 1.7s ease-in-out calc(var(--d) + 2.2s) infinite alternate;
+  }
+
+  .stage.paused *, .stage.paused *::before, .stage.paused *::after {
+    animation-play-state: paused !important;
+  }
+}
+/* The finished picture: nothing moves. */
+.card.still, .card.still *, .card.still *::before, .card.still *::after { animation: none !important; }
+
+/* transitions */
+@keyframes in-slide { from { transform: translateX(calc(var(--dir) * 106%)) rotate(calc(var(--dir) * 9deg)); } }
+@keyframes out-slide { to { transform: translateX(calc(var(--dir) * -106%)) rotate(calc(var(--dir) * -9deg)); } }
+@keyframes in-lift { from { transform: translateY(calc(var(--dir) * 102%)); } }
+@keyframes out-lift { to { opacity: .2; transform: translateY(calc(var(--dir) * -30%)) scale(.78); } }
+/* The card and its sheet move against each other, so an edge sweeps across. */
+@keyframes in-wipe { from { transform: translateX(calc(var(--dir) * 100%)); } }
+@keyframes wipe-sheet { from { transform: translateX(calc(var(--dir) * -76%)); } }
+@keyframes edge { 0%, 70% { opacity: .95; } 100% { opacity: 0; } }
+@keyframes out-wipe { to { opacity: .3; transform: translateX(calc(var(--dir) * -32%)) scale(.88); } }
+@keyframes in-zoom {
+  from { opacity: 0; transform: scale(.35) rotate(-14deg); }
+  40% { opacity: 1; }
+}
+@keyframes out-zoom { to { opacity: 0; transform: scale(2.6) rotate(9deg); } }
+@keyframes in-zoom-back {
+  from { opacity: 0; transform: scale(2.6) rotate(9deg); }
+  65% { opacity: 1; }
+}
+@keyframes out-zoom-back {
+  65% { opacity: 1; }
+  to { opacity: 0; transform: scale(.35) rotate(-14deg); }
+}
+@keyframes disc-grow {
+  0% { opacity: 1; transform: scale(0); }
+  70%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes in-circle { 0%, 45% { opacity: 0; transform: scale(1.2); } }
+@keyframes out-circle { to { transform: scale(.74) rotate(-10deg); } }
+@keyframes disc-shrink {
+  0% { opacity: 0; transform: scale(1); }
+  25% { opacity: 1; transform: scale(1); }
+  100% { opacity: 1; transform: scale(0); }
+}
+@keyframes out-circle-back { 25%, 100% { opacity: 0; transform: scale(.9); } }
+@keyframes in-circle-back { from { transform: scale(1.3) rotate(8deg); } }
+
+/* arrivals */
+@keyframes bow-out { from { opacity: 1; } }
+@keyframes rise { from { opacity: 0; transform: translateY(2.2em) scale(.8); } }
+@keyframes word {
+  0% { opacity: 0; transform: translateY(1.1em) rotate(12deg) scale(.3); }
+  55% { opacity: 1; transform: translateY(-.2em) rotate(-4deg) scale(1.1); }
+  78% { transform: translateY(.07em) rotate(1deg) scale(.97); }
+}
+@keyframes row-in {
+  0% { opacity: 0; transform: translateX(calc(var(--side, 1) * 115%)) rotate(calc(var(--side, 1) * 5deg)) scale(.8); }
+  55% { opacity: 1; transform: translateX(calc(var(--side, 1) * -4%)) rotate(calc(var(--side, 1) * -1deg)) scale(1.03); }
+  76% { transform: translateX(calc(var(--side, 1) * 2%)) scale(.99); }
+}
+@keyframes tile-in { from { opacity: 0; transform: translateY(2.5em) rotate(-9deg) scale(.3); } }
+@keyframes champion {
+  0% { opacity: 0; transform: scale(.15) rotate(-12deg); }
+  50% { opacity: 1; transform: scale(1.11) rotate(2.5deg); }
+  70% { transform: scale(.94) rotate(-1.2deg); }
+  85% { transform: scale(1.03) rotate(.4deg); }
+}
+@keyframes beat {
+  14% { transform: scale(1.05); }
+  28% { transform: scale(1); }
+  42% { transform: scale(1.03); }
+  56% { transform: scale(1); }
+}
+@keyframes thump { 40% { transform: scale(1.12); } }
+@keyframes swell { 50% { transform: scale(1.045); } }
+@keyframes throb { 50% { transform: scale(1.09); } }
+@keyframes shine {
+  0% { opacity: 1; transform: translateX(-110%); }
+  38% { opacity: 1; transform: translateX(300%); }
+  39%, 100% { opacity: 0; transform: translateX(300%); }
+}
+@keyframes halo {
+  0% { opacity: 1; transform: scale(1); }
+  70%, 100% { opacity: 0; transform: scale(1.08, 1.36); }
+}
+@keyframes flash { 0%, 100% { opacity: 0; } 18% { opacity: 1; } }
+@keyframes bob { 50% { transform: translateY(-.08em) rotate(6deg) scale(1.13); } }
+@keyframes pop { from { opacity: 0; transform: scale(.4); } }
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes shimmer {
+  0% { opacity: 1; transform: translateX(-100%); }
+  60%, 100% { opacity: 1; transform: translateX(480%); }
+}
+
+/* loops and decorations; each starts or returns to the finished picture */
+@keyframes drift { to { transform: translate(-4em, 5em) scale(1.3); } }
+@keyframes wander { to { transform: translate(var(--tx), var(--ty)) rotate(calc(var(--r) + 200deg)) scale(1.4); } }
+@keyframes floaty {
+  from { transform: translate(calc(var(--tx) * -1), calc(var(--ty) * -1)) rotate(-14deg) scale(.8); }
+  to { transform: translate(var(--tx), var(--ty)) rotate(14deg) scale(1.15); }
+}
+@keyframes float-up { from { opacity: 0; transform: translateY(calc(var(--u) * 10)) scale(.3); } }
+@keyframes bubbling { to { transform: translateY(-1.7em) rotate(calc(var(--r) * -1)) scale(1.18); } }
+@keyframes ripple { from { opacity: .7; transform: scale(0); } }
+@keyframes ringing { 50% { opacity: .24; transform: scale(1.15); } }
+@keyframes sweep { from { opacity: 0; transform: rotate(calc(var(--r) * -2)); } }
+@keyframes swing {
+  25% { transform: rotate(calc(var(--r) + 19deg)); }
+  75% { transform: rotate(calc(var(--r) - 19deg)); }
+}
+@keyframes hover { to { transform: translateY(.9em) rotate(-7deg) scale(1.14); } }
+@keyframes bounce { 50% { transform: translateY(-.55em); opacity: .55; } }
+@keyframes burst {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--u) * var(--dx)), calc(var(--u) * var(--dy))) scale(.2);
+  }
+}
+@keyframes jiggle { to { transform: translateY(-.35em) rotate(calc(var(--r) * -1)) scale(1.22); } }
+@keyframes stamp { from { opacity: 0; transform: scale(2.4); } }
+@keyframes sway { to { transform: translateY(.07em) rotate(calc(var(--r) * -1.8)) scale(1.18); } }
+@keyframes wind-on { from { transform: rotate(calc(var(--r) - 720deg)); } }
+@keyframes tock { 50% { transform: rotate(calc(var(--r) + 12deg)); } }
+@keyframes sunrise { from { transform: translateY(calc(var(--u) * 12)); } }
+@keyframes sunbob { to { transform: translateY(-1.3em) scale(1.08); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes twinkle { to { opacity: .15; transform: scale(.5); } }
+@keyframes moonrise { from { opacity: 0; transform: translate(-4em, 5em) rotate(-50deg); } }
+@keyframes moonbob {
+  from { transform: rotate(-8deg); }
+  to { transform: translateY(1em) rotate(10deg) scale(1.08); }
+}
+@keyframes shoot {
+  0% { opacity: 0; transform: translate(4em, -2em) rotate(24deg) scaleX(.3); }
+  10% { opacity: 1; }
+  34%, 100% { opacity: 0; transform: translate(-12em, -9em) rotate(24deg) scaleX(1); }
+}
+@keyframes fly {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--u) * -20), calc(var(--u) * 9)) rotate(-38deg) scale(.5);
+  }
+}
+@keyframes cruise {
+  from { transform: rotate(-4deg); }
+  to { transform: translate(-3.2em, .7em) rotate(-17deg) scale(1.15); }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes blink { to { opacity: .05; transform: translateX(-.7em) rotate(var(--r)); } }
+@keyframes breathe { to { opacity: .35; transform: scale(1.2); } }
+@keyframes ember { from { opacity: 0; transform: translateY(calc(var(--u) * 14)) scale(.4); } }
+@keyframes rising {
+  45% { opacity: 0; transform: translateY(-6em) scale(.4); }
+  55% { opacity: 0; transform: translateY(3em); }
+}
+@keyframes fall {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--u) * var(--dx)), calc(var(--u) * var(--dy))) rotate(0deg);
+  }
+}
+@keyframes flutter { to { transform: translate(calc(var(--dx) * .25em), 1.8em) rotate(calc(var(--r) + 230deg)); } }
+noscript { padding: 2em; text-align: center; }
+</style>
+</head>
+<body>
+<noscript>This story needs JavaScript. Everything runs locally in this file.</noscript>
+<main class="stage" id="stage">
+  <nav class="progress" id="progress" aria-label="Cards"></nav>
+  <button type="button" class="start" id="start">▶ Tap to start</button>
+  <button type="button" class="replay" id="replay" hidden>↻ Replay</button>
+  <button type="button" class="mute" id="mute" aria-label="Mute sound" aria-pressed="false">🔊</button>
+  <button type="button" class="mute share" id="share" aria-label="Share this card" aria-haspopup="dialog">📤</button>
+  <div class="finale controls" id="finale" hidden></div>
+  <div class="veil controls" id="veil" hidden>
+    <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Share this card">
+      <h2>Share this card</h2>
+    </div>
+  </div>
+</main>
+<script type="application/json" id="data">__DATA_JSON__</script>
+<script>
+"use strict";
+/*__SOUNDTRACK__*/
+/*__SHARE__*/
+(function () {
+  var data = JSON.parse(document.getElementById("data").textContent);
+  var stats = data.stats;
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July",
+    "August", "September", "October", "November", "December"];
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var counters = []; // the numbers that count up on the card being built
+  var sound = createSoundtrack(window.AudioContext || window.webkitAudioContext);
+  var pictures = createPictures();
+  var sharer = createSharer();
+
+  // All text reaches the page through textContent, never as markup.
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) { node.className = className; }
+    if (text !== undefined) { node.textContent = text; }
+    return node;
+  }
+
+  function add(parent) {
+    for (var i = 1; i < arguments.length; i++) {
+      if (arguments[i]) { parent.appendChild(arguments[i]); }
+    }
+    return parent;
+  }
+
+  // Text from other people keeps its own text direction.
+  function theirs(tag, className, text) {
+    var node = el(tag, className, text);
+    node.dir = "auto";
+    return node;
+  }
+
+  // A name: up to two lines, shrunk if need be, and only then cut short.
+  function named(tag, className, text) {
+    return theirs(tag, className + " fit clamp", text);
+  }
+
+  // A single word or short value: one line, shrunk if need be.
+  function single(tag, className, text) {
+    return theirs(tag, className + " fit line", text);
+  }
+
+  function number(value) { return value.toLocaleString("en-US"); }
+
+  function plural(count, word) {
+    return number(count) + " " + word + (count === 1 ? "" : "s");
+  }
+
+  function percent(value) { return Math.round(value) + "%"; }
+
+  // A share of the whole, never rounding something down to none.
+  function portion(value) {
+    return value > 0 && value < .5 ? "under 1%" : percent(value);
+  }
+
+  function parseDay(iso) {
+    var parts = iso.split("-").map(Number);
+    return {
+      long: MONTHS[parts[1] - 1] + " " + parts[2],
+      short: MONTHS[parts[1] - 1].slice(0, 3) + " " + parts[2]
+    };
+  }
+
+  // The text is final from the start; counting up is only ever temporary.
+  function counted(node, value, format) {
+    node.classList.add("counted");
+    node.textContent = format(value);
+    counters.push({ node: node, value: value, format: format });
+    return node;
+  }
+
+  function huge(value, format, extra) {
+    var text = format(value);
+    var size = extra || (text.length > 6 ? "long" : "");
+    return counted(el("p", "huge fit " + size), value, format);
+  }
+
+  // A card with a teaser keeps its headline back until its winner is in.
+  function heading(card, kicker, copy) {
+    var title = headline(copy.headline);
+    if (copy.teaser) {
+      var teaser = headline(copy.teaser, "p");
+      teaser.classList.add("teaser");
+      teaser.setAttribute("aria-hidden", "true");
+      title = add(el("div", "swap"), teaser, title);
+    }
+    add(card, el("p", "kicker", kicker), title);
+  }
+
+  // Shown only once the winner is in.
+  function held(node) {
+    node.classList.add("held");
+    return node;
+  }
+
+  // A winner that stands alone, and comes in after everything that leads to it.
+  function secret(node) {
+    node.classList.add("secret");
+    return node;
+  }
+
+  // Words that arrive one at a time. Right-to-left text arrives whole, because
+  // separate boxes would put its words in the wrong order.
+  var RIGHT_TO_LEFT = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
+
+  function headline(text, tag) {
+    if (RIGHT_TO_LEFT.test(text)) { return theirs(tag || "h1", "title", text); }
+    var node = theirs(tag || "h1", "title");
+    text.split(/( +)/).forEach(function (part, i) {
+      if (part) { add(node, i % 2 ? document.createTextNode(part) : el("span", "word", part)); }
+    });
+    return node;
+  }
+
+  function verdict(copy) { return theirs("p", "verdict", copy.verdict); }
+  function heldVerdict(copy) { return held(verdict(copy)); }
+
+  function ranked(rows, describe) {
+    var list = el("ol", "list");
+    rows.forEach(function (row, index) {
+      var parts = describe(row);
+      var item = el("li", index ? "row" : "row first");
+      var main = el("div", "main");
+      add(main, parts.main, parts.sub ? el("div", "sub", parts.sub) : null);
+      add(item, el("span", "rank", String(index + 1)), main,
+        el("span", "value", parts.value));
+      if (!index) { add(item, el("span", "shine"), el("span", "halo")); }
+      add(list, item);
+    });
+    return list;
+  }
+
+  function conversationRows(row) {
+    return {
+      main: named("div", "label", row.name || row.label),
+      sub: number(row.sent) + " sent · " + number(row.received) + " received",
+      value: number(row.total)
+    };
+  }
+
+  // A heading that says what the label under an exported picture says too.
+  function brand(node) {
+    node.classList.add("brand");
+    return node;
+  }
+
+  function wrapUp(card, copy) {
+    heading(card, "iMessage Wrapped " + data.year, copy);
+    brand(card.firstChild);
+    add(card, verdict(copy));
+  }
+
+  function award(card, kicker, copy, winner, when) {
+    heading(card, kicker, copy);
+    add(card,
+      secret(theirs("p", "hero-name fit clamp", winner.name)),
+      el("p", "big", percent(winner.percent) + " of your messages together land " + when + "."),
+      el("p", "note", "That is " + winner.score + "× the share across all your 1-on-1 chats."),
+      heldVerdict(copy));
+  }
+
+  function tile(label, value, wide) {
+    var box = el("div", wide ? "tile wide" : "tile");
+    add(box, el("div", "sub", label), value);
+    return box;
+  }
+
+  function textTile(label, text) { return tile(label, single("div", "label", text)); }
+
+  function nameTile(label, text) { return tile(label, named("div", "label", text), true); }
+
+  function countTile(label, value, format) {
+    return tile(label, counted(el("div", "label fit line"), value, format || number));
+  }
+
+  function wide(box) {
+    box.classList.add("wide");
+    return box;
+  }
+
+  function tiles() {
+    var grid = el("div", "pair");
+    Array.prototype.forEach.call(arguments, function (box) { add(grid, box); });
+    return grid;
+  }
+
+  var builders = {
+    intro: function (card, copy) {
+      add(card, brand(el("p", "kicker", "iMessage Wrapped")),
+        el("p", "huge fit", String(data.year)),
+        headline(copy.headline), verdict(copy));
+      if (stats.totals.total) {
+        add(card, el("p", "hint", "Click or → to skip · Hold or Space to pause" +
+          (sound.available() ? " · M\u00a0to\u00a0mute" : "")));
+      }
+    },
+
+    total: function (card, copy) {
+      var totals = stats.totals;
+      heading(card, "The big number", copy);
+      add(card,
+        huge(totals.total, number),
+        el("p", "big", totals.total === 1 ? "message this year" : "messages this year"));
+      var pair = el("div", "pair");
+      var sent = countTile("Sent", totals.sent);
+      var received = countTile("Received", totals.received);
+      sent.classList.add("sent");
+      received.classList.add("received");
+      var split = el("div", "split");
+      var share = el("span", "out");
+      share.style.width = (100 * totals.sent / totals.total) + "%";
+      add(card, add(pair, sent, received), add(split, share, el("span", "back-in")),
+        verdict(copy));
+    },
+
+    contacts: function (card, copy) {
+      heading(card, "Top 1-on-1 chats", copy);
+      add(card, heldVerdict(copy), ranked(stats.top_contacts, conversationRows));
+    },
+
+    groups: function (card, copy) {
+      heading(card, "Top group chats", copy);
+      add(card, heldVerdict(copy), ranked(stats.top_groups, conversationRows));
+    },
+
+    emojis: function (card, copy) {
+      heading(card, "Your top emojis", copy);
+      var hero = el("div", "hero");
+      add(card,
+        held(add(hero, el("p", "hero-emoji", stats.top_emojis[0].emoji))),
+        heldVerdict(copy),
+        ranked(stats.top_emojis, function (row) {
+          return { main: el("div", "emoji", row.emoji), value: "×" + number(row.count) };
+        }));
+    },
+
+    words: function (card, copy) {
+      heading(card, "Your signature words", copy);
+      add(card, heldVerdict(copy), ranked(stats.top_words, function (row) {
+        return { main: single("div", "label", row.word), value: "×" + number(row.count) };
+      }));
+    },
+
+    style: function (card, copy) {
+      var how = stats.writing;
+      heading(card, "Your texting style", copy);
+      add(card,
+        landing(decimal(how.words_per_message)),
+        caption("average words per sent message"),
+        tiles(
+          textTile("Messages with emoji", portion(how.emoji_percent)),
+          textTile("Most active hour", hourName(how.active_hour))),
+        heldVerdict(copy));
+    },
+
+    early_bird: function (card, copy) {
+      award(card, "🌅 Award", copy, stats.awards.early_bird_duo, "between 5 and 10 AM");
+    },
+
+    three_am: function (card, copy) {
+      award(card, "🌙 Award", copy, stats.awards.three_am_bestie, "between midnight and 4 AM");
+    },
+
+    reply: function (card, copy) {
+      var reply = stats.reply;
+      heading(card, "📬 Reply check", copy);
+      var numbers = el("div", "pair");
+      if (reply.kind === "reach_out") {
+        add(numbers, countTile("First half", reply.earlier),
+          countTile("Second half", reply.later));
+      } else {
+        add(numbers, countTile("No reply", reply.percent, percent),
+          countTile("Your average", reply.average, portion));
+      }
+      add(card, secret(theirs("p", "hero-name fit clamp", reply.name)),
+        verdict(copy), numbers);
+    },
+
+    initiator: function (card, copy) {
+      var start = stats.initiator;
+      heading(card, "Conversations started", copy);
+      add(card,
+        huge(Math.round(start.my_percent), percent, "mid"),
+        heldVerdict(copy),
+        el("p", "note", "You started " + number(start.started_by_me) + " of " +
+          plural(start.conversations, "conversation") + ". By chat:"),
+        ranked(start.top_contacts, function (row) {
+          return { main: named("div", "label", row.name), value: percent(row.my_percent) };
+        }));
+    },
+
+    busiest_day: function (card, copy) {
+      var day = parseDay(stats.busiest_day.date);
+      heading(card, "Your busiest day", copy);
+      add(card,
+        heldVerdict(copy),
+        secret(el("p", "hero-name fit clamp", day.long)),
+        huge(stats.busiest_day.count, number),
+        el("p", "big", stats.busiest_day.count === 1 ? "message in one day" : "messages in one day"));
+    },
+
+    summary: function (card, copy) {
+      wrapUp(card, copy);
+      var grid = el("div", "pair");
+      add(grid,
+        countTile("Messages", stats.totals.total),
+        countTile("Sent", stats.totals.sent));
+      if (stats.top_contacts.length) {
+        add(grid, nameTile("Top person", stats.top_contacts[0].name));
+      }
+      if (stats.top_groups.length) {
+        add(grid, nameTile("Top group", stats.top_groups[0].label));
+      }
+      if (stats.top_emojis.length) {
+        add(grid, textTile("Top emoji", stats.top_emojis[0].emoji));
+      }
+      if (stats.top_words.length) {
+        add(grid, textTile("Top word", stats.top_words[0].word));
+      }
+      if (stats.busiest_day) {
+        add(grid, textTile("Busiest day", parseDay(stats.busiest_day.date).short));
+      }
+      if (stats.initiator.conversations) {
+        add(grid, countTile("Texted first",
+          Math.round(stats.initiator.my_percent), percent));
+      }
+      add(card, grid);
+    }
+  };
+
+  // ----------------------------------------------------------- without names
+
+  // While names are hidden these stand in for the builders above; the other
+  // cards never name anyone, and signature words are skipped. Where a name
+  // would land, a number does.
+  function landing(text) { return secret(el("p", "hero-name fit clamp", text)); }
+
+  function caption(text) { return el("p", "big", text); }
+
+  function decimal(value) {
+    return value > 0 && value < .1 ? "under 0.1"
+      : value.toLocaleString("en-US", { maximumFractionDigits: 1 });
+  }
+
+  function hourName(hour) {
+    return (hour % 12 || 12) + (hour < 12 ? " AM" : " PM");
+  }
+
+  function unnamedAward(card, kicker, copy, winner, when) {
+    heading(card, kicker, copy);
+    add(card,
+      landing(percent(winner.percent)),
+      caption("of one chat's messages land " + when + "."),
+      el("p", "note", "That is " + winner.score + "× the share across all your 1-on-1 chats."),
+      heldVerdict(copy));
+  }
+
+  var nameless = {
+    contacts: function (card, copy) {
+      var spread = stats.concentration;
+      heading(card, "Your 1-on-1 chats", copy);
+      add(card,
+        heldVerdict(copy),
+        landing(portion(spread.top1_percent)),
+        caption("of your 1-on-1 messages are in your #1 chat"),
+        tiles(
+          textTile("Top 5 share", portion(spread.top5_percent)),
+          countTile("People texted", spread.people_texted),
+          countTile("Sent in #1", stats.top_chat.sent),
+          countTile("Received in #1", stats.top_chat.received)));
+    },
+
+    groups: function (card, copy) {
+      var all = stats.group_overview;
+      heading(card, "Your group chats", copy);
+      add(card,
+        heldVerdict(copy),
+        landing(portion(all.percent)),
+        caption("of all your messages were in group chats"),
+        tiles(
+          countTile("Active groups", all.active),
+          countTile("In your top group", stats.top_group.total),
+          wide(textTile("Your share of your top group", portion(all.top_my_percent)))));
+    },
+
+    early_bird: function (card, copy) {
+      unnamedAward(card, "🌅 Award", copy, stats.awards.early_bird_duo, "between 5 and 10 AM");
+    },
+
+    three_am: function (card, copy) {
+      unnamedAward(card, "🌙 Award", copy, stats.awards.three_am_bestie, "between midnight and 4 AM");
+    },
+
+    reply: function (card, copy) {
+      var reply = stats.reply;
+      heading(card, "📬 Reply check", copy);
+      if (reply.kind === "reach_out") {
+        add(card,
+          landing(number(reply.later)),
+          caption((reply.later === 1 ? "message" : "messages") + " in the second half of the year"),
+          tiles(wide(countTile("First half", reply.earlier))),
+          heldVerdict(copy));
+      } else {
+        add(card,
+          landing(portion(reply.percent)),
+          caption((reply.kind === "fanning" ? "of the time, you didn't reply to one chat"
+            : "of the time, one chat didn't reply to you") + " within 12 hours"),
+          tiles(wide(textTile("Your average", portion(reply.average)))),
+          heldVerdict(copy));
+      }
+    },
+
+    initiator: function (card, copy) {
+      var start = stats.initiator;
+      heading(card, "Conversations started", copy);
+      add(card,
+        heldVerdict(copy),
+        landing(portion(start.my_percent)),
+        caption("of your conversations were started by you"),
+        // Together they would give the share away.
+        held(tiles(
+          countTile("Started by you", start.started_by_me),
+          countTile("Conversations", start.conversations))));
+    },
+
+    summary: function (card, copy) {
+      wrapUp(card, copy);
+      var totals = stats.totals;
+      var grid = tiles(
+        countTile("Messages", totals.total),
+        textTile("Daily average", decimal(stats.daily_average)),
+        countTile("Sent", totals.sent),
+        countTile("Received", totals.received));
+      if (stats.top_chat) {
+        add(grid, countTile("In your #1 chat", stats.top_chat.total));
+      }
+      if (stats.top_group) {
+        add(grid, countTile("In your top group", stats.top_group.total));
+      }
+      if (stats.top_emojis.length) {
+        add(grid, textTile("Top emoji", stats.top_emojis[0].emoji));
+      }
+      if (stats.initiator.conversations) {
+        add(grid, countTile("Texted first",
+          Math.round(stats.initiator.my_percent), percent));
+      }
+      if (stats.busiest_day) {
+        add(grid, wide(textTile("Busiest day", parseDay(stats.busiest_day.date).short +
+          " · " + plural(stats.busiest_day.count, "message"))));
+      }
+      add(card, grid);
+    }
+  };
+
+  // ------------------------------------------------------------- decoration
+
+  // A fixed pseudo-random number in [0, 1), so every run looks the same.
+  function scatter(index, salt) {
+    var value = Math.sin((index + 1) * 12.9898 + salt * 78.233) * 43758.5453;
+    return value - Math.floor(value);
+  }
+
+  // A spot inside the card's padding, so never on the text however tall the
+  // content is. Percentages of the card.
+  function margin(index, salt) {
+    var along = scatter(index, salt);
+    var across = scatter(index, salt + 1);
+    if (index % 4 === 0) {
+      return [index % 8 ? .3 + across * 2.7 : 94.5 + across * 3.5, along * 96];
+    }
+    if (index % 4 === 1) { return [along * 97, 1.5 + across * 3.5]; }
+    return [along * 97, 94.8 + across * 4];
+  }
+
+  // x and y are percentages of the card; vars become CSS custom properties.
+  function piece(decor, className, x, y, vars, text) {
+    var node = el("span", "piece " + className, text);
+    if (x !== null) { node.style.left = x + "%"; }
+    if (y !== null) { node.style.top = y + "%"; }
+    Object.keys(vars || {}).forEach(function (key) {
+      node.style.setProperty("--" + key, vars[key]);
+    });
+    add(decor, node);
+    return node;
+  }
+
+  // Things adrift on every card, so that nothing ever holds still. They live in
+  // the decoration layer, which is always behind the text.
+  var FLOATING = {
+    intro: ["💬", "✨", "🎉"], total: ["💬", "📱", "✉️"],
+    contacts: ["⭐", "💛", "👑"], groups: ["👥", "💬", "🎉"],
+    emojis: ["✨", "💫", "🎈"], words: ["📝", "💭", "✏️"],
+    style: ["⌨️", "💬", "🕒"],
+    early_bird: ["☀️", "🐦", "☕"], three_am: ["💤", "✨", "🦉"],
+    reply: ["📬", "⏳", "💬"],
+    initiator: ["👋", "✉️", "🚀"], busiest_day: ["🔥", "⚡", "💥"],
+    summary: ["🎉", "🏆", "✨"]
+  };
+
+  // What drifts on a card. On the emoji card, never the emoji it is about to
+  // reveal.
+  function floating(id) {
+    if (id !== "emojis") { return FLOATING[id]; }
+    function plain(emoji) { return emoji.replace(/\ufe0f/g, ""); }
+    var winner = plain(stats.top_emojis[0].emoji);
+    return FLOATING[id].concat("🎊", "⭐").filter(function (emoji) {
+      return plain(emoji) !== winner;
+    }).slice(0, 3);
+  }
+
+  function adrift(decor, id, salt) {
+    var shapes = ["circle", "square", "triangle"];
+    var emojis = floating(id);
+    function move(i, slow) {
+      var time = slow + scatter(i, salt + 3) * 1.8;
+      return {
+        r: Math.round(scatter(i, salt + 4) * 40 - 20) + "deg",
+        t: time.toFixed(2) + "s",
+        d: (-scatter(i, salt + 5) * time).toFixed(2) + "s",
+        tx: (scatter(i, salt + 6) * 3 - 1.5).toFixed(2) + "em",
+        ty: (scatter(i, salt + 7) * 8 - 4).toFixed(2) + "em"
+      };
+    }
+    [[-3, 13], [86, 22], [3, 49], [88, 61], [-4, 82], [70, 89], [34, -2]]
+      .forEach(function (spot, i) {
+        var shape = piece(decor, "shape " + shapes[(i + salt) % 3], spot[0], spot[1], move(i, 3.2));
+        shape.style.width = shape.style.height = (1.8 + scatter(i, salt + 8) * 2.4).toFixed(2) + "em";
+      });
+    // Emojis keep to the margins: up and down the sides, to and fro along the
+    // top and bottom, so that they never reach the text.
+    [[-1.2, 12], [94, 17], [-1.2, 33], [94, 45], [-1.2, 65], [94, 77], [-1.2, 85],
+      [34, 4.1], [16, 95.6], [72, 95.6]]
+      .forEach(function (spot, i) {
+        var vars = move(i + 7, 1.4);
+        var side = i < 7;
+        vars.tx = side ? ".1em" : "1.8em";
+        vars.ty = side ? "1.7em" : ".12em";
+        piece(decor, "floaty", spot[0], spot[1], vars, emojis[i % 3]);
+      });
+  }
+
+  // The one distinct moment of each card.
+  var moments = {
+    intro: function (decor) {
+      [[8, 9, -8], [66, 15, 7], [38, 4, 3], [74, 74, -6], [10, 80, 9], [46, 89, -4]]
+        .forEach(function (spot, i) {
+          piece(decor, "bubble", spot[0], spot[1],
+            { r: spot[2] + "deg", d: (.15 + i * .13) + "s" });
+        });
+    },
+    total: function (decor) {
+      [14, 22, 31, 40].forEach(function (size, i) {
+        var ring = piece(decor, "ring", null, null, { d: (.2 + i * .22) + "s" });
+        ring.style.width = ring.style.height = size + "em";
+        ring.style.left = (8 - size / 2) + "em";
+        ring.style.top = (18 - size / 2) + "em";
+      });
+    },
+    contacts: function (decor) {
+      piece(decor, "beam", 4, null, { r: "-24deg", d: "0s" });
+      piece(decor, "beam", 68, null, { r: "24deg", d: ".25s" });
+    },
+    groups: function (decor) {
+      var bubble = piece(decor, "typing", 68, 6, {});
+      [0, 1, 2].forEach(function (i) {
+        var dot = el("i");
+        dot.style.setProperty("--d", (.5 + i * .14) + "s");
+        add(bubble, dot);
+      });
+    },
+    emojis: function (decor, content) {
+      // The burst rests beside the big emoji, where there is never any text.
+      var hero = content.querySelector(".hero");
+      // It shows every top emoji, the first included, so it waits for it.
+      var after = parseFloat(hero.style.getPropertyValue("--d")) + .35;
+      [[1, 12], [13, 56], [22, 4], [3, 74], [24, 42], [10, 28],
+        [88, 8], [77, 58], [69, 2], [89, 70], [68, 40], [80, 30]]
+        .forEach(function (spot, i) {
+          var emoji = stats.top_emojis[i % stats.top_emojis.length].emoji;
+          var node = piece(hero, "burst", spot[0], spot[1], {
+            r: Math.round(scatter(i, 1) * 60 - 30) + "deg",
+            dx: ((50 - spot[0]) * .2).toFixed(2),
+            dy: ((50 - spot[1]) * .062).toFixed(2),
+            d: (after + scatter(i, 2) * .25).toFixed(2) + "s"
+          }, emoji);
+          node.setAttribute("aria-hidden", "true");
+          node.style.fontSize = (.9 + scatter(i, 3) * .6).toFixed(2) + "em";
+        });
+    },
+    words: function (decor) {
+      piece(decor, "quote", 4, 3, { r: "-6deg", d: ".15s" }, "“");
+      piece(decor, "quote", 66, 82, { r: "6deg", d: ".45s" }, "”");
+    },
+    style: function (decor) {
+      piece(decor, "dial", null, null, {});
+      piece(decor, "hand", null, null, { r: (stats.writing.active_hour % 12) * 30 + "deg" });
+    },
+    early_bird: function (decor) {
+      piece(decor, "rays", null, null, {});
+      piece(decor, "sun", null, null, {});
+    },
+    three_am: function (decor) {
+      for (var i = 0; i < 46; i++) {
+        var spot = margin(i, 4);
+        var star = piece(decor, "star", spot[0].toFixed(1), spot[1].toFixed(1), {
+            d: (-scatter(i, 6) * 3).toFixed(2) + "s",
+            t: (1 + scatter(i, 7) * 1.8).toFixed(2) + "s"
+          });
+        star.style.width = star.style.height = (.1 + scatter(i, 8) * .22).toFixed(2) + "em";
+      }
+      piece(decor, "moon", null, null, {});
+      piece(decor, "shooting", null, null, {});
+    },
+    reply: function (decor) {
+      [[7, 10, -8], [70, 79, 7], [14, 86, 5]].forEach(function (spot, i) {
+        piece(decor, "bubble", spot[0], spot[1],
+          { r: spot[2] + "deg", d: (.2 + i * .2) + "s" });
+      });
+      var bubble = piece(decor, "typing", 68, 6, {});
+      [0, 1, 2].forEach(function (i) {
+        var dot = el("i");
+        dot.style.setProperty("--d", (.5 + i * .14) + "s");
+        add(bubble, dot);
+      });
+    },
+    initiator: function (decor) {
+      [[36, 6.5], [45, 5.6], [54, 5], [63, 4.8], [70, 5]]
+        .forEach(function (spot, i) {
+          piece(decor, "dash", spot[0], spot[1],
+            { r: (-16 + i * 3) + "deg", d: (.5 + i * .13) + "s" });
+        });
+      piece(decor, "plane", null, null, {});
+    },
+    busiest_day: function (decor) {
+      piece(decor, "glow", null, null, {});
+      for (var i = 0; i < 26; i++) {
+        var spot = margin(i + 1, 9);
+        var ember = piece(decor, "ember", spot[0].toFixed(1), spot[1].toFixed(1),
+          { d: (scatter(i, 11) * 1.6).toFixed(2) + "s" });
+        ember.style.width = ember.style.height = (.18 + scatter(i, 12) * .28).toFixed(2) + "em";
+      }
+    },
+    summary: function (decor) {
+      var colors = ["#fde047", "#34d399", "#60a5fa", "#f472b6", "#fb923c", "#fff"];
+      for (var i = 0; i < 72; i++) {
+        var spot = margin(i, 13);
+        var x = spot[0];
+        var y = spot[1];
+        var bit = piece(decor, "confetti", x.toFixed(1), y.toFixed(1), {
+          r: Math.round(scatter(i, 16) * 360) + "deg",
+          dx: (scatter(i, 17) * 8 - 4).toFixed(2),
+          dy: (-(y * .4267) - 4).toFixed(2),
+          d: (scatter(i, 18) * .8).toFixed(2) + "s"
+        });
+        bit.style.background = colors[i % colors.length];
+      }
+    }
+  };
+
+  // ----------------------------------------------------------------- layout
+
+  function tooBig(node) {
+    if (node.scrollWidth > node.clientWidth + 1) { return true; }
+    if (!node.classList.contains("clamp")) { return false; }
+    // Half a line of slack: tall glyphs overflow a little without being cut.
+    return node.scrollHeight - node.clientHeight >
+      parseFloat(getComputedStyle(node).fontSize) * .6;
+  }
+
+  function fitText(card) {
+    card.querySelectorAll(".fit").forEach(function (node) {
+      node.style.removeProperty("--fit");
+      for (var size = .93; size > .7 && tooBig(node); size -= .07) {
+        node.style.setProperty("--fit", size.toFixed(2));
+      }
+    });
+  }
+
+  // Shrink long text to fit its box, then the whole card if it is still too tall.
+  function fit(card) {
+    var content = card.querySelector(".content");
+    var sheet = card.querySelector(".sheet");
+    var style = getComputedStyle(sheet);
+    var room = sheet.clientHeight - parseFloat(style.paddingTop) -
+      parseFloat(style.paddingBottom);
+    content.style.removeProperty("--zoom");
+    fitText(card);
+    for (var zoom = .96; zoom > .6 && content.offsetHeight > room; zoom -= .04) {
+      content.style.setProperty("--zoom", zoom.toFixed(2));
+      fitText(card);
+    }
+  }
+
+  // ----------------------------------------------------------------- motion
+
+  var COUNT_TIME = 2200;
+  var counting = []; // the numbers still counting on the card on screen
+
+  function finalNumbers(items) {
+    items.forEach(function (item) {
+      item.node.textContent = item.format(item.value);
+    });
+  }
+
+  function finishCounting() {
+    finalNumbers(counting);
+    counting = [];
+  }
+
+  // Driven by the card's own clock, so that pausing it pauses the counting.
+  function paintCounting(time) {
+    var running = false;
+    counting.forEach(function (item) {
+      var done = Math.max(0, Math.min(1, (time - item.delay) / COUNT_TIME));
+      running = running || done < 1;
+      item.node.textContent = item.format(Math.round(item.value * (1 - Math.pow(1 - done, 3))));
+    });
+    if (!running) { counting = []; }
+  }
+
+  var ROW_GAP = .55; // between the rows of a countdown
+  var DRUM_ROLL = .75; // between the last of them and the winner
+  var HIT = .33; // from the winner's entrance to its slam
+
+  // Everything enters in turn, once the card has arrived: headlines word by
+  // word, then lists from the bottom up. On a card with a winner, a teaser holds
+  // the headline's place, and whatever would give the winner away waits until it
+  // has slammed in.
+  function stagger(content, pace) {
+    var at = .35;
+    var counted = 0; // when the numbers so far have stopped counting
+    var waiting = []; // what only the winner may be followed by
+    var alone = null; // a winner outside any list
+    var winner = null;
+    function delay(node, time) {
+      node.style.setProperty("--d", (time * (pace || 1)).toFixed(2) + "s");
+    }
+    function enter(node, time) {
+      node.classList.add("in");
+      delay(node, time);
+      if (node.matches(".counted") || node.querySelector(".counted")) {
+        counted = Math.max(counted, time + COUNT_TIME / 1000);
+      }
+    }
+    function each(nodes, action) { Array.prototype.forEach.call(nodes, action); }
+    function arrive(node, gap, after) {
+      var words = node.querySelectorAll(".word");
+      if (words.length) {
+        each(words, function (word) {
+          delay(word, at);
+          at += gap;
+        });
+        at += .1;
+      } else {
+        enter(node, at);
+        at += after;
+      }
+    }
+    each(content.children, function (child) {
+      if (child.classList.contains("swap")) {
+        arrive(child.querySelector(".teaser"), .11, .18);
+        waiting.push(child.querySelector(".title:not(.teaser)"));
+      } else if (child.classList.contains("secret")) {
+        alone = child;
+      } else if (child.classList.contains("held")) {
+        waiting.push(child);
+      } else if (child.classList.contains("list")) {
+        var rows = child.children;
+        for (var i = rows.length - 1; i > 0; i--) {
+          enter(rows[i], at);
+          at += ROW_GAP;
+        }
+        at = Math.max(at + DRUM_ROLL, counted + .8);
+        winner = rows[0];
+        enter(winner, at);
+        at += .5;
+      } else if (child.classList.contains("pair")) {
+        each(child.children, function (box) {
+          enter(box, at);
+          at += .13;
+        });
+      } else {
+        arrive(child, .11, .18);
+      }
+    });
+    if (alone) {
+      // The drum roll, and any count, are over before it lands.
+      // Long enough, too, to read what leads to it.
+      at = Math.max(at + 1.2, counted + .9);
+      winner = alone;
+      enter(winner, at);
+    }
+    if (!winner) { return; }
+    var slam = parseFloat(winner.style.getPropertyValue("--d")) + HIT;
+    var teaser = content.querySelector(".teaser");
+    if (teaser) { teaser.style.setProperty("--out", (slam - .2).toFixed(2) + "s"); }
+    at = slam + .02;
+    waiting.forEach(function (node) { arrive(node, .08, .18); });
+  }
+
+  // ------------------------------------------------------------------- cues
+
+  // What the ear should mark: the moments the eye sees, taken from the same
+  // delays that drive the animations. Times are seconds on the card's clock.
+  function cuesFor(id, content, counters) {
+    var cues = [];
+    function cue(kind, at, more) {
+      var item = more || {};
+      item.kind = kind;
+      item.at = Math.round(at * 1000) / 1000;
+      cues.push(item);
+    }
+    function delay(node) { return parseFloat(node.style.getPropertyValue("--d")) || 0; }
+    function all(selector) { return Array.from(content.querySelectorAll(selector)); }
+
+    var title = content.querySelector(".title"); // a teaser, if there is one
+    if (title) {
+      var words = Array.from(title.querySelectorAll(".word"));
+      cue("headline", delay(words[0] || title) + .2);
+      words.slice(1).forEach(function (word, i) { cue("word", delay(word) + .2, { step: i }); });
+    }
+
+    var rows = all(".list .row");
+    rows.slice(1).forEach(function (row, i) {
+      cue("row", delay(row) + .22, { rank: i + 2, of: rows.length });
+    });
+
+    // The numbers that count: ticks follow the same easing as the digits, and
+    // the landing comes with the thump at the end.
+    var counted = counters.filter(function (item) { return item.node.classList.contains("huge"); });
+    if (!counted.length) { counted = counters; }
+    if (counted.length) {
+      var first = counted[0];
+      var steps = Math.max(1, Math.min(22, Math.round(first.value)));
+      for (var k = 1; k <= steps; k++) {
+        var done = 1 - Math.pow(1 - (k - .5) / steps, 1 / 3);
+        cue("tick", first.delay / 1000 + done * COUNT_TIME / 1000, { step: k, of: steps });
+      }
+      cue("land", counted[counted.length - 1].delay / 1000 + COUNT_TIME / 1000 + .05);
+    }
+
+    // The winner: a name or date that stands alone, else the first of a list.
+    var name = content.querySelector(".hero-name");
+    var winner = content.querySelector(".secret") || rows[0];
+    if (winner) {
+      var hit = delay(winner) + HIT;
+      cue("build", Math.max(.35, delay(winner) - .65), { until: Math.round(hit * 1000) / 1000 });
+      cue("slam", hit);
+    }
+
+    // Other big arrivals.
+    var arrivals = all(".hero.in");
+    if (name && name !== winner) { arrivals.push(name); }
+    if (!counters.length) { arrivals = arrivals.concat(all(".huge.in")); }
+    arrivals.forEach(function (node) { cue("reveal", delay(node) + .33); });
+
+    all(".tile.in").forEach(function (box, i) { cue("pop", delay(box) + .2, { step: i }); });
+    var burst = content.querySelector(".burst");
+    if (burst) { cue("burst", delay(burst) + .15); }
+    if (id === "summary") { cue("confetti", .35); }
+    return cues.sort(function (a, b) { return a.at - b.at; });
+  }
+
+  // ------------------------------------------------------------------ story
+
+  var DURATION = 10000; // how long each card stays
+  var INTRO = 2500; // but the first, which only says hello
+  var INTRO_PACE = .6; // so its entrance is over in time
+  var HOLD = 200; // a press this long pauses, and does not skip
+  var SWIPE = 40;
+  var TRANSITIONS = ["slide", "circle", "zoom", "wipe", "lift"];
+
+  var stage = document.getElementById("stage");
+  var progress = document.getElementById("progress");
+  var replay = document.getElementById("replay");
+  var startButton = document.getElementById("start");
+  var muteButton = document.getElementById("mute");
+  var shareButton = document.getElementById("share");
+  var finale = document.getElementById("finale");
+  var veil = document.getElementById("veil");
+  var hideNames = false;
+  var panels = []; // the two sets of sharing controls
+  var turn = 0; // how many pictures or cards there have been
+  var cards = [];
+  var numbers = []; // the counters of each card
+  var cues = []; // the sound cues of each card
+  var bars = [];
+  var fills = [];
+  var current = -1;
+  var disc = null;
+  var ended = false; // the last card has had its time
+  var seen = 0; // seconds of the card's entrance shown before its clock began
+
+  // The card's clock: time banked before the last pause, plus the time since.
+  var clock = { banked: 0, since: null, timeout: 0, frame: 0 };
+  // "gate" waits for the first tap, which is what lets the sound begin.
+  var paused = {
+    gate: true, hold: false, user: false, settled: false,
+    menu: false, sharing: false, // the share menu, and a dialog or sheet
+    hidden: document.visibilityState === "hidden"
+  };
+
+  function duration() { return data.cards[current] === "intro" ? INTRO : DURATION; }
+
+  function elapsed() {
+    var running = clock.since === null ? 0 : performance.now() - clock.since;
+    return Math.min(duration(), clock.banked + running);
+  }
+
+  function halt() {
+    clock.banked = elapsed();
+    clock.since = null;
+    clearTimeout(clock.timeout);
+    cancelAnimationFrame(clock.frame);
+  }
+
+  function paint() {
+    var time = elapsed();
+    fills[current].style.transform = "scaleX(" + (time / duration()).toFixed(4) + ")";
+    paintCounting(time);
+  }
+
+  function frame() {
+    paint();
+    clock.frame = requestAnimationFrame(frame);
+  }
+
+  function seconds() { return elapsed() / 1000; }
+
+  // Bring the clock, the animations and the sound in line with the reasons to
+  // pause. At the gate only the timer waits.
+  function sync() {
+    halt();
+    var frozen = paused.hold || paused.user || paused.hidden || paused.settled ||
+      paused.menu || paused.sharing;
+    var running = !frozen && !paused.gate && !ended;
+    stage.classList.toggle("paused", frozen);
+    muteButton.hidden = !sound.available();
+    if (running) {
+      clock.since = performance.now();
+      clock.timeout = setTimeout(expire, duration() - clock.banked);
+      clock.frame = requestAnimationFrame(frame);
+    }
+    paint();
+    if (frozen || paused.gate) {
+      sound.hush();
+    } else if (ended) {
+      sound.stop();
+    } else {
+      sound.play(data.cards[current], reducedMotion.matches ? [] : heard(), seconds);
+    }
+  }
+
+  // The card's cues on its clock. Whatever was seen before the clock began is
+  // in the past.
+  function heard() {
+    return cues[current].map(function (cue) {
+      var late = Object.assign({}, cue, { at: cue.at - seen });
+      if (cue.until) { late.until = cue.until - seen; }
+      return late;
+    });
+  }
+
+  function expire() {
+    var left = duration() - elapsed();
+    if (left > 1) { // timers may fire a little early
+      clock.timeout = setTimeout(expire, left);
+      return;
+    }
+    if (current < cards.length - 1) {
+      show(beside(current, 1));
+    } else {
+      finish();
+    }
+  }
+
+  function finish() {
+    halt();
+    ended = true;
+    clock.banked = duration();
+    paused.user = false;
+    replay.hidden = false;
+    sync();
+  }
+
+  // A move the viewer asked for, with the sound of tape winding. Past the last
+  // card the story ends; before the first, it starts again. False if there was
+  // nothing to do.
+  function skip(index) {
+    if (index >= cards.length) {
+      if (ended) { return false; }
+      sound.wind(1);
+      finish();
+    } else {
+      sound.wind(index > current ? 1 : -1);
+      show(index);
+    }
+    return true;
+  }
+
+  function lift() {
+    paused.gate = false;
+    startButton.hidden = true;
+  }
+
+  // The first tap or key: the card's time begins, now with sound. The first
+  // card has already made its entrance, and does not make it again.
+  function begin(index) {
+    sound.unlock();
+    lift();
+    if (index !== 0 || current !== 0 || paused.settled) {
+      show(index);
+      return;
+    }
+    var drift = cards[0].querySelector(".blob").getAnimations()[0];
+    seen = drift ? drift.currentTime / 1000 : 0;
+    sync();
+  }
+
+  function toggleMute() {
+    sound.setMuted(!sound.muted());
+    muteButton.textContent = sound.muted() ? "🔇" : "🔊";
+    muteButton.setAttribute("aria-pressed", String(sound.muted()));
+  }
+
+  function clearTransition() {
+    cards.forEach(function (card) {
+      if (card.classList.contains("leaving")) { card.classList.remove("live"); }
+      card.classList.remove("enter", "leaving", "fwd", "back");
+      TRANSITIONS.forEach(function (name) { card.classList.remove("t-" + name); });
+    });
+    if (disc) { stage.removeChild(disc); }
+    disc = null;
+  }
+
+  // Each boundary between two cards has its own style, reversed on the way back.
+  function transition(from, to) {
+    var name = TRANSITIONS[(Math.max(from, to) - 1) % TRANSITIONS.length];
+    var way = to > from ? "fwd" : "back";
+    cards[from].classList.add("leaving", "t-" + name, way);
+    cards[to].classList.add("enter", "t-" + name, way);
+    if (name === "circle") {
+      disc = el("div", "disc " + way + " card--" + data.cards[Math.max(from, to)]);
+      disc.setAttribute("aria-hidden", "true");
+      add(stage, disc);
+    }
+  }
+
+  // Start a card from the beginning. Every change starts from a clean slate,
+  // however quickly changes arrive.
+  function show(index) {
+    index = Math.max(0, Math.min(index, cards.length - 1));
+    if (skipped(index)) { index = beside(index, 1); } // never the first or last
+    var from = current;
+    var moving = from >= 0 && from !== index && !reducedMotion.matches;
+    halt();
+    finishCounting();
+    clearTransition();
+    cards.forEach(function (card, i) {
+      card.classList.remove("active", "still");
+      if (!(moving && i === from)) { card.classList.remove("live"); }
+    });
+    stage.classList.remove("paused", "settled");
+    ended = false;
+    replay.hidden = true;
+    paused.user = paused.settled = false;
+    resetSharing();
+    clock.banked = seen = 0;
+    current = index;
+    var card = cards[index];
+    // The last card has the sharing controls under it; the others, a button.
+    finale.hidden = index !== cards.length - 1;
+    shareButton.hidden = !finale.hidden;
+    if (moving) { transition(from, index); }
+    void stage.offsetWidth; // so that a revisited card animates again
+    card.classList.add("active", "live");
+    fit(card);
+    counting = reducedMotion.matches ? [] : numbers[index].slice();
+    bars.forEach(function (bar, i) {
+      fills[i].style.transform = "scaleX(" + (i < index ? 1 : 0) + ")";
+      if (i === index) {
+        bar.setAttribute("aria-current", "step");
+      } else {
+        bar.removeAttribute("aria-current");
+      }
+    });
+    sync();
+  }
+
+  // Jump to the finished state of the current card, ready to be captured. The
+  // story stays there until asked to move.
+  function settle() {
+    resetSharing();
+    paused.settled = true;
+    clearTransition();
+    finishCounting();
+    stage.classList.add("settled");
+    cards[current].classList.add("still");
+    sync();
+    fit(cards[current]);
+  }
+
+  // Whether the story, with or without names, leaves a card out.
+  function skipped(index, hide) {
+    return (hide === undefined ? hideNames : hide) && !data.hidden.copy[data.cards[index]];
+  }
+
+  // The next card of the story in a direction (1 or -1).
+  function beside(index, way) {
+    do { index += way; } while (index >= 0 && index < cards.length && skipped(index));
+    return index;
+  }
+
+  // A progress bar for each card of the story, and none for those left out.
+  function arrange() {
+    var kept = data.cards.map(function (id, i) { return i; })
+      .filter(function (i) { return !skipped(i); });
+    bars.forEach(function (bar, i) {
+      bar.hidden = skipped(i);
+      bar.setAttribute("aria-label", "Card " + (kept.indexOf(i) + 1) + " of " + kept.length);
+    });
+  }
+
+  // A card's content, with or without names. Leaves stats at that choice's.
+  function write(id, hide) {
+    var source = hide ? data.hidden : data;
+    stats = source.stats;
+    var content = el("div", "content");
+    ((hide && nameless[id]) || builders[id])(content, source.copy[id]);
+    return content;
+  }
+
+  // Make, or make again, everything on a card.
+  function compose(index) {
+    var id = data.cards[index];
+    var sheet = cards[index].firstChild;
+    if (skipped(index)) { // nothing of it stays in the page
+      sheet.textContent = "";
+      numbers[index] = [];
+      cues[index] = [];
+      return;
+    }
+    var decor = el("div", "decor");
+    decor.setAttribute("aria-hidden", "true");
+    ["one", "two", "three"].forEach(function (name) {
+      add(decor, el("span", "blob " + name));
+    });
+    counters = [];
+    var content = write(id, hideNames);
+    adrift(decor, id, index);
+    stagger(content, id === "intro" ? INTRO_PACE : 1);
+    moments[id](decor, content);
+    var winner = content.querySelector(".secret, .row.first");
+    if (winner) { piece(decor, "flash", null, null, { d: winner.style.getPropertyValue("--d") }); }
+    counters.forEach(function (item) {
+      var entering = item.node.closest(".in");
+      item.delay = entering ? 1000 * parseFloat(entering.style.getPropertyValue("--d")) : 0;
+    });
+    numbers[index] = counters;
+    cues[index] = cuesFor(id, content, counters);
+    sheet.textContent = "";
+    add(sheet, decor, content);
+  }
+
+  data.cards.forEach(function (id, index) {
+    var card = el("section", "card card--" + id);
+    card.id = "card-" + id;
+    if (index === data.cards.length - 1) { card.classList.add("last"); }
+    add(stage, add(card, el("div", "sheet")));
+    cards.push(card);
+    compose(index);
+
+    var bar = el("button");
+    var fill = el("i");
+    bar.type = "button";
+    bar.addEventListener("click", function () {
+      if (paused.gate) {
+        begin(index);
+      } else {
+        sound.unlock();
+        skip(index);
+      }
+    });
+    add(progress, add(bar, fill));
+    bars.push(bar);
+    fills.push(fill);
+  });
+  arrange();
+
+  // Hiding names, or showing them again, remakes every card at once. It is only
+  // asked for on the last card, which is never left out. The story stays there: the card on screen keeps its time, and what replaces its
+  // content is as far into its entrance.
+  function setHidden(value) {
+    var card = cards[current];
+    var drift = card.querySelector(".blob").getAnimations()[0];
+    var age = drift ? drift.currentTime : 0;
+    hideNames = value;
+    hideBox.checked = value;
+    hiddenNote.hidden = !value;
+    panels.forEach(function (panel) {
+      panel.status.textContent = sharer.note; // it spoke of the other picture
+    });
+    clearTransition();
+    data.cards.forEach(function (id, index) { compose(index); });
+    arrange();
+    fit(card);
+    card.getAnimations({ subtree: true }).forEach(function (animation) {
+      animation.currentTime = age;
+    });
+    counting = reducedMotion.matches || paused.settled || ended ? [] : numbers[current].slice();
+    sync(); // which also gives the music the new moments to mark
+  }
+
+  // The incoming card's own animation ending ends the transition. Being an
+  // animation, it waits while the story is paused.
+  stage.addEventListener("animationend", function (event) {
+    if (event.target === cards[current] && event.animationName.indexOf("in-") === 0) {
+      clearTransition();
+    }
+  });
+
+  // ---------------------------------------------------------------- sharing
+
+  // A card's finished content, made afresh, with or without the names.
+  function finished(id, hide) {
+    var shown = stats;
+    var counting = counters;
+    counters = [];
+    var content = write(id, hide);
+    stats = shown;
+    counters = counting;
+    return content;
+  }
+
+  function picture(index, hide) {
+    return pictures.draw(finished(data.cards[index], hide),
+      getComputedStyle(cards[index]).backgroundImage,
+      "IMESSAGE WRAPPED " + data.year);
+  }
+
+  function controls(box) {
+    var panel = { buttons: [] };
+    var row = el("div", "actions");
+    [["copy", "Copy image"], ["save", "Save PNG"], ["share", "Share…"]]
+      .forEach(function (action) {
+        if (!sharer.can[action[0]]) { return; }
+        var button = el("button", "", action[1]);
+        button.type = "button";
+        button.setAttribute("data-action", action[0]);
+        button.addEventListener("click", function () { send(action[0], panel); });
+        panel.buttons.push(button);
+        add(row, button);
+      });
+    panel.status = el("p", "status", sharer.note);
+    panel.status.setAttribute("aria-live", "polite");
+    add(box, row, panel.status);
+    panels.push(panel);
+    return panel;
+  }
+
+  function busy(value) {
+    panels.forEach(function (panel) {
+      panel.buttons.forEach(function (button) { button.disabled = value; });
+    });
+  }
+
+  // One picture at a time. The story waits while a dialog or sheet is open.
+  function send(action, panel) {
+    var mine = ++turn;
+    var canvas;
+    try {
+      canvas = picture(current, hideNames);
+    } catch (error) {
+      panel.status.textContent = "Couldn't draw the picture.";
+      return;
+    }
+    busy(true);
+    panel.status.textContent = "";
+    var done = sharer.send(action, canvas,
+      "imessage-wrapped-" + data.year + "-" + data.cards[current] + ".png");
+    if (sharer.opens(action)) {
+      paused.sharing = true;
+      sync();
+    }
+    function end(message) {
+      if (mine !== turn) { return; } // the story has moved on
+      panel.status.textContent = message;
+      busy(false);
+      if (paused.sharing) {
+        paused.sharing = false;
+        sync();
+      }
+    }
+    done.then(end, function () { end("That didn't work. Save PNG may still."); });
+  }
+
+  // Close the menu and forget any picture on its way.
+  function resetSharing() {
+    turn++;
+    paused.menu = paused.sharing = false;
+    veil.hidden = true;
+    busy(false);
+    panels.forEach(function (panel) { panel.status.textContent = sharer.note; });
+  }
+
+  function openMenu() {
+    release();
+    veil.hidden = false;
+    paused.menu = true;
+    sync();
+    var first = veil.querySelector("button:not(:disabled)");
+    if (first) { first.focus({ preventScroll: true }); }
+  }
+
+  function closeMenu() {
+    veil.hidden = true;
+    paused.menu = false;
+    if (document.activeElement) { document.activeElement.blur(); }
+    sync();
+  }
+
+  var menu = document.getElementById("menu");
+  controls(menu);
+  var closeButton = el("button", "close", "Close");
+  closeButton.type = "button";
+  closeButton.addEventListener("click", closeMenu);
+  add(menu, closeButton);
+  var last = controls(finale);
+
+  // "Hide names" is on the last card only.
+  var hideBox = el("input");
+  hideBox.type = "checkbox";
+  hideBox.autocomplete = "off"; // a reload starts with names showing
+  hideBox.checked = false;
+  hideBox.addEventListener("change", function () { setHidden(hideBox.checked); });
+  var hiddenNote = el("span", "names-note", "Names hidden");
+  hiddenNote.hidden = true;
+  hiddenNote.setAttribute("role", "status");
+  finale.insertBefore(add(el("div", "privacy"),
+    add(el("label", "hide"), hideBox, el("span", "", "Hide names")), hiddenNote),
+    last.status);
+
+  shareButton.addEventListener("click", openMenu);
+  veil.addEventListener("click", function (event) {
+    if (event.target === veil) { closeMenu(); }
+  });
+  [shareButton, finale, veil].forEach(function (node) {
+    node.addEventListener("mousedown", function (event) {
+      // a click leaves the keyboard to the story
+      if (event.target.closest("button")) { event.preventDefault(); }
+    });
+  });
+
+  // ------------------------------------------------------------------ input
+
+  // Presses and keys on these are theirs, not the story's.
+  function control(target) {
+    return !!(target.closest && target.closest("button, .controls"));
+  }
+
+  var press = null;
+
+  function release() {
+    press = null;
+    if (paused.hold) {
+      paused.hold = false;
+      sync();
+    }
+  }
+
+  // Pressing pauses at once. Only a quick press, or a swipe, changes the card.
+  window.addEventListener("pointerdown", function (event) {
+    if (!event.isPrimary || event.button !== 0 || control(event.target)) { return; }
+    // A click that only dismisses a share sheet may reach the page too.
+    if (paused.sharing) { return; }
+    press = { id: event.pointerId, x: event.clientX, y: event.clientY, at: performance.now() };
+    if (!paused.gate) {
+      paused.hold = true;
+      sync();
+    }
+  });
+  window.addEventListener("pointerup", function (event) {
+    if (!press || event.pointerId !== press.id) { return; }
+    var dx = event.clientX - press.x;
+    var dy = event.clientY - press.y;
+    var held = performance.now() - press.at >= HOLD;
+    var move = 0;
+    if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy)) {
+      move = dx < 0 ? 1 : -1;
+    } else if (!held && Math.abs(dx) < SWIPE && Math.abs(dy) < SWIPE) {
+      var box = stage.getBoundingClientRect();
+      move = event.clientX < box.left + box.width / 2 ? -1 : 1;
+    }
+    press = null;
+    if (paused.gate) {
+      begin(current);
+      return;
+    }
+    sound.unlock();
+    var wasHeld = paused.hold;
+    paused.hold = false;
+    // Moving on restarts everything itself; the old card is not resumed first.
+    if (!(move && skip(beside(current, move))) && wasHeld) { sync(); }
+  });
+  window.addEventListener("pointercancel", release);
+  window.addEventListener("blur", release);
+  window.addEventListener("contextmenu", function (event) {
+    if (press) { event.preventDefault(); } // a long touch is a hold
+  });
+  startButton.addEventListener("click", function () { begin(current); });
+  replay.addEventListener("click", function () {
+    sound.unlock();
+    if (hideNames) { setHidden(false); }
+    skip(0);
+  });
+  muteButton.addEventListener("mousedown", function (event) {
+    event.preventDefault(); // a click leaves the keyboard to the story
+  });
+  muteButton.addEventListener("click", function () {
+    sound.unlock();
+    toggleMute();
+  });
+
+  // Space and Enter belong to these buttons while they have the keyboard.
+  function ownsSpace(target) {
+    return target === replay || target === muteButton || target === shareButton ||
+      !!(target.closest && target.closest(".controls"));
+  }
+
+  window.addEventListener("keydown", function (event) {
+    if (event.altKey || event.ctrlKey || event.metaKey) { return; }
+    var key = event.key;
+    var arrow = key === "ArrowRight" || key === "ArrowLeft";
+    if (key === "m" || key === "M") {
+      if (!event.repeat && sound.available()) {
+        sound.unlock();
+        toggleMute();
+      }
+    } else if (!veil.hidden) { // the menu has the keyboard
+      if (key === "Escape") {
+        closeMenu();
+      } else if (!arrow) {
+        return;
+      }
+    } else if (paused.gate) {
+      var other = event.target !== startButton && control(event.target);
+      if (!arrow && !((key === " " || key === "Enter") && !other)) { return; }
+      begin(current);
+    } else if (arrow) {
+      sound.unlock();
+      skip(beside(current, key === "ArrowRight" ? 1 : -1));
+    } else if (key === " " && !ownsSpace(event.target)) {
+      if (event.repeat) {
+        // holding the key down toggles only once
+      } else {
+        sound.unlock();
+        if (paused.settled) {
+          show(current);
+        } else {
+          paused.user = !paused.user;
+          sync();
+        }
+      }
+    } else {
+      return;
+    }
+    event.preventDefault();
+  });
+  window.addEventListener("keyup", function (event) {
+    // Some browsers click a focused button when Space comes up.
+    if (event.key === " " && !ownsSpace(event.target)) { event.preventDefault(); }
+  });
+  document.addEventListener("visibilitychange", function () {
+    paused.hidden = document.visibilityState === "hidden";
+    if (paused.hidden) {
+      press = null;
+      paused.hold = false;
+    }
+    sync();
+  });
+  window.addEventListener("resize", function () {
+    finalNumbers(counting); // measure with the final text
+    fit(cards[current]);
+    paint();
+  });
+
+  window.story = {
+    show: function (index) { // moves on past the start button, but cannot start audio
+      lift();
+      show(index);
+    },
+    settle: settle,
+    // The picture of a card, as a data address: as shown, unless told otherwise.
+    // null for a card that the story leaves out.
+    image: function (index, hide) {
+      hide = hide === undefined ? hideNames : hide;
+      return skipped(index, hide) ? null : picture(index, hide).toDataURL("image/png");
+    },
+    audio: function () { return Object.assign(sound.state(), { cues: heard() }); }
+  };
+  show(0);
+})();
+</script>
+</body>
+</html>
