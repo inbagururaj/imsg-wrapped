@@ -73,7 +73,28 @@ class AppSourceTests(unittest.TestCase):
                       read("macapp", "build.sh"))
 
     def test_build_output_is_ignored(self):
-        self.assertIn("build/", read(".gitignore").splitlines())
+        ignored = read(".gitignore").splitlines()
+        self.assertIn("build/", ignored)
+        self.assertIn("dist/", ignored)
+
+    def test_the_release_is_signed_ad_hoc(self):
+        self.assertIn('build.sh" --adhoc', read("macapp", "release.sh"))
+        build = read("macapp", "build.sh")
+        # The keychain is searched only when not asked for an ad hoc build.
+        self.assertIn('IDENTITY=""\nif [ -z "$ADHOC" ]; then\n'
+                      '    IDENTITY="$(security find-identity', build)
+
+    def test_release_notes_match_the_app(self):
+        with open(os.path.join(MAC, "Info.plist"), "rb") as handle:
+            version = plistlib.load(handle)["CFBundleShortVersionString"]
+        self.assertIn("# iMessage Wrapped %s\n" % version,
+                      read("docs", "RELEASE_NOTES.md"))
+
+    def test_the_download_never_asks_to_weaken_macos(self):
+        for parts in (("README.md",), ("docs", "RELEASE_NOTES.md")):
+            text = read(*parts)
+            self.assertIn("not notarized by Apple", text)
+            self.assertNotRegex(text, r"xattr|spctl|com\.apple\.quarantine")
 
 
 if __name__ == "__main__":

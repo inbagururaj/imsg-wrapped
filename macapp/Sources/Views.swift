@@ -81,8 +81,19 @@ struct MissingToolsView: View {
         Screen {
             Symbol(name: "wrench.and.screwdriver")
             Text("Command Line Tools needed").font(.title2.bold())
-            Text("iMessage Wrapped uses /usr/bin/python3, which comes with Apple's Command "
-                 + "Line Developer Tools. To install them, run this in Terminal:")
+            Text("iMessage Wrapped needs Python, which comes with Apple's free Command "
+                 + "Line Developer Tools. To install them:")
+            VStack(alignment: .leading, spacing: 8) {
+                Step(1, "Open Terminal: press Command-Space, type Terminal, "
+                     + "then press Return.")
+                Step(2, "Press Copy Command below. In Terminal, press Command-V, "
+                     + "then Return.")
+                Step(3, "In the window that appears, click Install and agree to "
+                     + "the license.")
+                Step(4, "Wait for it to finish. It needs the internet and can take "
+                     + "a while.")
+                Step(5, "Come back here and press Try Again.")
+            }
             Text(command)
                 .font(.system(.body, design: .monospaced))
                 .textSelection(.enabled)
@@ -92,10 +103,27 @@ struct MissingToolsView: View {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(command, forType: .string)
             }
-            Text("If Xcode is installed, you may only need to open it once and accept "
-                 + "its license.")
-                .foregroundStyle(.secondary)
             Button("Try Again", action: retry).buttonStyle(.borderedProminent)
+            Text("Have Xcode? Open it once and accept its license, then press "
+                 + "Try Again.")
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+private struct Step: View {
+    let number: Int
+    let text: String
+
+    init(_ number: Int, _ text: String) {
+        self.number = number
+        self.text = text
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text("\(number).").monospacedDigit()
+            Text(text).multilineTextAlignment(.leading)
         }
     }
 }

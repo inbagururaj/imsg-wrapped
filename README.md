@@ -7,6 +7,58 @@ an original soundtrack, and pictures of each card to share.
 
 Python 3.9+, standard library only. No accounts, no servers, no network calls.
 
+## Download
+
+A free Mac app for macOS 13 or later, on Apple silicon or Intel.
+**[Download the latest release](https://github.com/inbagururaj/imsg-wrapped/releases/latest)**
+and get `iMessage-Wrapped.zip`.
+
+1. **Unzip it:** double-click the downloaded file. (Safari may already have done
+   this.)
+2. **Move it:** drag **iMessage Wrapped** into your **Applications** folder.
+3. **Open it.** macOS will warn that it cannot verify the app. Click **Done** (or
+   **Cancel**), not **Move to Trash**.
+4. **Allow it:** open **System Settings > Privacy & Security**, scroll down, and
+   click **Open Anyway** beside the message about iMessage Wrapped. Confirm with
+   your password or Touch ID. The button only stays for about an hour; if it is
+   gone, repeat step 3.
+5. **If asked, install Command Line Tools** (free, from Apple): follow the steps
+   on the app's screen, then press **Try Again**.
+6. **Give it Full Disk Access** so it can read your messages: in **System
+   Settings > Privacy & Security > Full Disk Access**, switch on **iMessage
+   Wrapped** (add it with **+** if it is not listed). Press **Try Again**; if it
+   still cannot read, quit the app and open it again.
+7. **Turn Full Disk Access off again** when you are done, in the same place.
+
+### Why macOS warns you
+
+**This app is not notarized by Apple.** Notarizing needs a paid Apple developer
+account, which this free project does not have. So Apple has not checked this
+download, and macOS cannot tell who made it. The app is signed only "ad hoc",
+which lets macOS detect damage but identifies nobody. Open it only if you got it
+from the releases page above and you trust it. All of the
+[source code is here](https://github.com/inbagururaj/imsg-wrapped), and you can
+[build the app yourself](#macos-app) instead.
+
+Because the signature identifies only one exact build, after installing a newer
+version you may need to remove the old entry from Full Disk Access and add the
+app again.
+
+### What was and was not tested
+
+Tested for version 1.0.0, on one Apple silicon Mac with macOS 26.6:
+
+- the automated tests, on invented data;
+- a debug build of the app, on invented data, including its screens for missing
+  access, missing Messages data and missing Python, each simulated;
+- that the release zip unzips and passes `codesign --verify`.
+
+**Not tested:** opening the downloaded release app itself, including the macOS
+warning, **Open Anyway** and Full Disk Access steps above; Intel Macs (that part
+of the app is built but has never been run); macOS 13, 14 or 15; and installing
+the Command Line Tools on a Mac that lacks them. Exact wording in macOS may
+differ between versions.
+
 ## Screenshots
 
 All of these are from `--demo`: every name and number in them is invented.
@@ -80,12 +132,13 @@ database), 2 for bad arguments and 1 for any other failure.
 
 ## macOS app
 
+Instead of [downloading](#download) it, you can build the app yourself:
+
     bash macapp/build.sh            # build/iMessage Wrapped.app
     open "build/iMessage Wrapped.app"
 
-You build the app yourself; no download is provided. It is **not notarized** by
-Apple. It runs on the Mac that built it; if you copy it to another Mac, macOS
-will warn about it or refuse to open it, so build it there instead.
+Either way it is **not notarized** by Apple. A build of your own is for the Mac
+that built it.
 
 It needs the Command Line Developer Tools (or Xcode) both to build and to run,
 because it uses `/usr/bin/python3`. It shows the story in a 9:16 window;
@@ -282,6 +335,15 @@ To test the app:
 
     bash macapp/build.sh --debug    # build/debug/iMessage Wrapped.app
     python3 macapp/smoke_test.py    # synthetic data only; windows appear briefly
+
+To make the downloadable release:
+
+    bash macapp/release.sh          # dist/iMessage-Wrapped.zip and .sha256
+
+It builds a universal app where the toolchain can, signs it ad hoc without
+looking in the keychain, checks that no path or name from the building Mac is in
+it, and checks that the zip extracts and verifies. The bundle identifier,
+`com.inbagururaj.imessagewrapped`, names the author on purpose.
 
 A debug build accepts `--db PATH --contacts DIR` and refuses to start without
 them, so it never reads your data. A release build refuses those arguments.
