@@ -28,7 +28,7 @@ All of these are from `--demo`: every name and number in them is invented.
 ## Try it with invented data
 
     git clone https://github.com/inbagururaj/imsg-wrapped.git
-    cd imessage-wrapped
+    cd imsg-wrapped
     python3 wrapped.py --demo
 
 The demo's data is generated in memory. It never opens your messages or
